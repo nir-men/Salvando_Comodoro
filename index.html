@@ -1,42 +1,113 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Aventura en Comodoro</title>
     <script src="https://cdn.jsdelivr.net/npm/phaser@3.60.0/dist/phaser-arcade-physics.min.js"></script>
-    <style> body { margin: 0; background: #000; } </style>
+    <style>
+        body { margin: 0; background-color: #000; overflow: hidden; }
+        canvas { display: block; margin: 0 auto; }
+    </style>
 </head>
 <body>
 <script>
+    // Configuración Híbrida (PC + Celular)
     const config = {
         type: Phaser.AUTO,
-        width: 800,
-        height: 600,
-        physics: { default: 'arcade', arcade: { gravity: { y: 0 } } }, // Sin gravedad para el muelle
+        width: 1280, // Resolución interna del juego
+        height: 720,
+        backgroundColor: '#1d212d', // Un color oscuro de fondo
+        scale: {
+            mode: Phaser.Scale.FIT, // Ajusta el juego a la pantalla del celu/PC
+            autoCenter: Phaser.Scale.CENTER_BOTH // Lo centra siempre
+        },
+        physics: {
+            default: 'arcade',
+            arcade: {
+                gravity: { y: 0 }, // Sin gravedad para movernos libremente en el muelle
+                debug: false // Cambia a 'true' para ver los cuadros de colisión
+            }
+        },
         scene: { preload: preload, create: create, update: update }
     };
 
     const game = new Phaser.Game(config);
+    let pingo;
+    let cursors;
+    let targetX, targetY; // Para el movimiento táctil
+    let isMovingToTarget = false;
 
-   function preload() {
-  
-    this.load.image('pingo', 'assets/pingo.png');
-    this.load.image('choique', 'assets/choique.png');
-    this.load.image('fondo_farallon', 'assets/farallon.png');
-    this.load.image('pez', 'assets/pez.png');
-}
-    function create() {
-        this.add.image(400, 300, 'fondo').setScale(1.5);
-        this.pingo = this.physics.add.sprite(100, 300, 'pingo');
-        this.cursors = this.input.keyboard.createCursorKeys();
+    // --- FASE 1: CARGAR ASSETS ---
+    function preload() {
+        // !!! CAMBIA ESTOS NOMBRES POR LOS DE TUS ARCHIVOS !!!
+        this.load.image('fondo_puerto', 'fondo_puerto.jpg'); 
+        this.load.image('venti_quieto', 'venti_quieto.png');
+        this.load.image('ballena', 'ballena.png');
+        this.load.image('carmelo', 'don_carmelo.png');
     }
 
+    // --- FASE 2: CREAR EL MUNDO ---
+    function create() {
+        // 1. Fondo (escalado para que cubra la pantalla)
+        this.add.image(640, 360, 'fondo_puerto').setScale(1); 
+
+        // 2. NPCs (Ballena y Don Carmelo) - Colócalos donde quieras
+        this.add.image(1000, 400, 'ballena').setScale(0.8);
+        this.add.image(300, 500, 'carmelo').setScale(0.6);
+
+        // 3. Pingo (Nuestro Héroe con Física)
+        pingo = this.physics.add.sprite(200, 360, 'venti_quieto');
+        pingo.setScale(0.5); // Ajusta la escala según tu imagen de IA
+        pingo.setCollideWorldBounds(true); // No se sale de la pantalla
+
+        // --- CONFIGURAR CONTROLES ---
+        
+        // A) Controles de Teclado (para PC)
+        cursors = this.input.keyboard.createCursorKeys();
+
+        // B) Controles Táctiles (para Celular y Mouse de PC)
+        this.input.on('pointerdown', (pointer) => {
+            targetX = pointer.worldX;
+            targetY = pointer.worldY;
+            isMovingToTarget = true;
+        });
+    }
+
+    // --- FASE 3: BUCLE DE JUEGO (LÓGICA) ---
     function update() {
-        this.pingo.setVelocity(0);
-        if (this.cursors.left.isDown) { this.pingo.setVelocityX(-160); }
-        else if (this.cursors.right.isDown) { this.pingo.setVelocityX(160); }
-        if (this.cursors.up.isDown) { this.pingo.setVelocityY(-160); }
-        else if (this.cursors.down.isDown) { this.pingo.setVelocityY(160); }
+        const speed = 250; // Velocidad de Pinguino
+        pingo.setVelocity(0); // Detenerse por defecto
+
+        // 1. Lógica de Teclado (Prioridad si se detecta)
+        if (cursors.left.isDown) {
+            pingo.setVelocityX(-speed);
+            isMovingToTarget = false; // Cancela el movimiento táctil
+        } else if (cursors.right.isDown) {
+            pingo.setVelocityX(speed);
+            isMovingToTarget = false;
+        }
+
+        if (cursors.up.isDown) {
+            pingo.setVelocityY(-speed);
+            isMovingToTarget = false;
+        } else if (cursors.down.isDown) {
+            pingo.setVelocityY(speed);
+            isMovingToTarget = false;
+        }
+
+        // 2. Lógica Táctil (Si no se usa teclado y se tocó la pantalla)
+        if (isMovingToTarget) {
+            // Movemos a Pingo hacia el punto tocado
+            this.physics.moveTo(pingo, targetX, targetY, speed);
+
+            // Verificamos si ya llegó al destino (con un pequeño margen de error)
+            const distance = Phaser.Math.Distance.Between(pingo.x, pingo.y, targetX, targetY);
+            if (distance < 10) {
+                pingo.body.reset(targetX, targetY); // Lo "pegamos" al destino final
+                isMovingToTarget = false;
+            }
+        }
     }
 </script>
 </body>
