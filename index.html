@@ -18,11 +18,13 @@
 
     const game = new Phaser.Game(config);
 
-    function preload() {
-        this.load.image('fondo', 'fondo.png');
-        this.load.image('pingo', 'pingo.png');
-    }
-
+   function preload() {
+  
+    this.load.image('pingo', 'assets/pingo.png');
+    this.load.image('choique', 'assets/choique.png');
+    this.load.image('fondo_farallon', 'assets/farallon.png');
+    this.load.image('pez', 'assets/pez.png');
+}
     function create() {
         this.add.image(400, 300, 'fondo').setScale(1.5);
         this.pingo = this.physics.add.sprite(100, 300, 'pingo');
